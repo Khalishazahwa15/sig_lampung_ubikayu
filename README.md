@@ -49,31 +49,7 @@ SIG_Lampung/
 ---
 
 ### Cara Menjalankan
-
-#### Opsi 1: Menjalankan dengan File Batch (Paling Mudah)
-Cukup klik ganda pada berkas:
-👉 **`start_webgis.bat`**
-
-Server Express akan otomatis aktif di port 3000 dan browser default akan langsung terbuka ke:
-`http://localhost:3000/`
-
-#### Opsi 2: Menjalankan via Terminal / Command Prompt
-```bash
-# 1. Masuk ke folder proyek
-cd d:\laragon\www\Sihg\SIG_Lampung
-
-# 2. Jalankan server Node.js
-node server.js
-```
-Lalu buka peramban web di: `http://localhost:3000/`
-
-#### Opsi 3: Membuka Proyek di QGIS Desktop
-1. Buka aplikasi **QGIS**.
-2. Buka berkas proyek: **`SIG_Komoditas_Pertanian_Lampung.qgs`**.
-3. Peta persebaran harga beli ubi kayu, batas kabupaten choropleth, dan vektor panah perpindahan pemasok akan langsung tampil lengkap dengan simbologinya.
-4. Ikuti petunjuk rinci di berkas [docs/PANDUAN_QGIS_UBI_KAYU_LAMPUNG.md](docs/PANDUAN_QGIS_UBI_KAYU_LAMPUNG.md) untuk melakukan analisis lebih lanjut.
-
----
+Buka di : https://ubikayulampung.netlify.app/
 
 ### Referensi Sumber Data Resmi
 * **Data Produksi & Direktori Agroindustri**: Badan Pusat Statistik (BPS) Provinsi Lampung (*Provinsi Lampung Dalam Angka 2023*).
@@ -88,5 +64,5 @@ Proyek dikerjakan 3 orang. Detail file per orang dan aturan Git ada di [docs/PEM
 | Bagian | Cakupan | PIC |
 |---|---|---|
 | 1. Frontend WebGIS | `index.html`, `css/`, `js/` | Khalisha |
-| 2. Backend & Database | `server.js`, `api.php`, `database/`, dll. | Siva |
-| 3. Data, QGIS & Dokumentasi | data `.geojson/.json/.csv`, file QGIS, `docs/` | Caca |
+| 2. Backend & Database | `server.js`, `api.php`, `database/`, dll. | caca |
+| 3. Data, QGIS & Dokumentasi | data `.geojson/.json/.csv`, file QGIS, `docs/` | siva |

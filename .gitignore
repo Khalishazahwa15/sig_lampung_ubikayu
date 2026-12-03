@@ -1,0 +1,12 @@
+# Dependensi & rahasia
+node_modules/
+.env
+
+# File sementara / otomatis
+*.qgs~
+*.bak
+*.log
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/

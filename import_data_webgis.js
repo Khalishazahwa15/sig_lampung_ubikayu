@@ -35,13 +35,19 @@ async function main() {
     console.log('Titik sentra:', titik.length);
     console.log('Riwayat harga:', totalRiwayat);
 
-    const client = new Client({
-        host: '127.0.0.1',
-        port: 5432,
-        database: 'db_ubikayu_lampung',
-        user: 'postgres',
-        password: ''
-    });
+    // Pakai DATABASE_URL dari file .env (mis. Neon). Kalau tidak ada, pakai PostgreSQL lokal.
+    const konfigKoneksi = process.env.DATABASE_URL
+        ? { connectionString: process.env.DATABASE_URL, connectionTimeoutMillis: 15000 }
+        : {
+            host: '127.0.0.1',
+            port: 5432,
+            database: 'db_ubikayu_lampung',
+            user: 'postgres',
+            password: '',
+            connectionTimeoutMillis: 15000
+        };
+
+    const client = new Client(konfigKoneksi);
 
     await client.connect();
 
@@ -284,7 +290,8 @@ async function main() {
             { tabel: 'harga_histori_ubikayu', jumlah: data.riwayat }
         ]);
 
-        console.log('Database: db_ubikayu_lampung');
+        const infoDb = await client.query('SELECT current_database() AS nama_db');
+        console.log('Database:', infoDb.rows[0].nama_db);
 
     } catch (error) {
         await client.query('ROLLBACK');

@@ -1,3 +1,8 @@
+# Blokir akses browser ke file rahasia (.env berisi password database)
+<FilesMatch "^\.env">
+    Require all denied
+</FilesMatch>
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
     RewriteBase /

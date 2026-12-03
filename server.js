@@ -16,27 +16,57 @@ app.use(express.static(path.join(__dirname)));
 // -----------------------------------------------------------------------------
 let pgPool = null;
 let usePostgres = false;
+let pgDbName = 'db_ubikayu_lampung';
 let pgStatusMessage = 'Mode File GeoJSON/JSON Lokal (PostgreSQL tidak aktif)';
+
+// Tabel yang wajib ada supaya mode PostgreSQL dipakai (sama seperti koneksi.php)
+const TABEL_WAJIB = ['titik_sentra_ubikayu', 'harga_histori_ubikayu', 'periode_harga', 'direktori_pabrik'];
 
 try {
     const { Pool } = require('pg');
     pgPool = new Pool({
         connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/db_ubikayu_lampung',
-        connectionTimeoutMillis: 2000
+        // Database cloud (mis. Neon) bisa "tidur" kalau lama tidak dipakai,
+        // jadi koneksi pertama butuh waktu lebih lama dari database lokal.
+        connectionTimeoutMillis: 15000
     });
 
-    pgPool.query('SELECT postgis_version()', (err, res) => {
-        if (!err && res) {
-            usePostgres = true;
-            pgStatusMessage = `PostgreSQL + PostGIS (db_ubikayu_lampung | ${res.rows[0].postgis_version})`;
-            console.log('✅ Terhubung ke PostgreSQL + PostGIS (db_ubikayu_lampung)');
-            console.log('   PostGIS Version:', res.rows[0].postgis_version);
-        } else {
-            console.log('ℹ️ PostgreSQL belum terhubung/belum aktif. Mode: Dynamic GeoJSON/JSON File Storage Aktif.');
-        }
+    // Tanpa handler ini, koneksi idle yang diputus server (mis. Neon tidur) bisa membuat Node berhenti.
+    pgPool.on('error', (err) => {
+        console.log('[!] Koneksi PostgreSQL idle terputus (akan tersambung ulang otomatis):', err.message);
     });
+
+    // Cek PostGIS + tabel. Dicoba sampai 3 kali supaya database yang baru "bangun" tidak langsung dianggap gagal.
+    const cekKoneksiPostgres = async (percobaan = 1) => {
+        try {
+            const r = await pgPool.query('SELECT postgis_version() AS versi, current_database() AS nama_db');
+            const cek = await pgPool.query(
+                "SELECT t AS tabel, to_regclass('public.' || t) IS NOT NULL AS ada FROM unnest($1::text[]) AS t",
+                [TABEL_WAJIB]
+            );
+            const hilang = cek.rows.filter(x => !x.ada).map(x => x.tabel);
+            if (hilang.length > 0) {
+                pgStatusMessage = `PostgreSQL terhubung, tetapi tabel belum ada (${hilang.join(', ')}). Jalankan database/schema.sql lalu import data. Mode: GeoJSON/JSON lokal.`;
+                console.log('[!] ' + pgStatusMessage);
+                return;
+            }
+            usePostgres = true;
+            pgDbName = r.rows[0].nama_db;
+            pgStatusMessage = `PostgreSQL + PostGIS (${pgDbName} | ${r.rows[0].versi})`;
+            console.log(`[OK] Terhubung ke PostgreSQL + PostGIS (${pgDbName})`);
+            console.log('     PostGIS Version:', r.rows[0].versi);
+        } catch (err) {
+            if (percobaan < 3) {
+                console.log(`[!] PostgreSQL belum merespons (percobaan ${percobaan}/3): ${err.message}. Mencoba lagi...`);
+                setTimeout(() => cekKoneksiPostgres(percobaan + 1), 3000);
+            } else {
+                console.log('[!] PostgreSQL belum terhubung/belum aktif. Mode: Dynamic GeoJSON/JSON File Storage Aktif.');
+            }
+        }
+    };
+    cekKoneksiPostgres();
 } catch (e) {
-    console.log('ℹ️ Driver pg tidak aktif. Mode: Dynamic GeoJSON/JSON File Storage Aktif.');
+    console.log('[!] Driver pg tidak aktif. Mode: Dynamic GeoJSON/JSON File Storage Aktif.');
 }
 
 // -----------------------------------------------------------------------------
@@ -219,7 +249,7 @@ function getKelasHarga(hargaBersih, periodConfig) {
 app.get('/api/status', (req, res) => {
     res.json({
         storage_mode: usePostgres ? 'postgres' : 'geojson',
-        database_name: usePostgres ? 'db_ubikayu_lampung' : 'titik_sentra_ubi_kayu.geojson + periode_data.json',
+        database_name: usePostgres ? pgDbName : 'titik_sentra_ubi_kayu.geojson + periode_data.json',
         postgis_active: usePostgres,
         message: pgStatusMessage
     });
@@ -639,7 +669,7 @@ app.post('/api/titik-sentra', async (req, res) => {
             );
 
             return res.status(201).json({
-                message: `Titik sentra berhasil ditambahkan ke PostGIS (db_ubikayu_lampung) pada periode ${activeCode}!`,
+                message: `Titik sentra berhasil ditambahkan ke PostGIS (${pgDbName}) pada periode ${activeCode}!`,
                 storage_mode: 'postgres',
                 data: created
             });
